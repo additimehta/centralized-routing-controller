@@ -1,0 +1,159 @@
+{
+ "name": "b4",
+ "switches": [
+  "ore",
+  "iow",
+  "okl",
+  "geo",
+  "nca",
+  "sca",
+  "ire",
+  "nld",
+  "bel",
+  "fin",
+  "twn",
+  "hkg"
+ ],
+ "links": [
+  {
+   "a": "ore",
+   "b": "iow",
+   "rate_mbps": 40,
+   "delay_ms": 15.7
+  },
+  {
+   "a": "ore",
+   "b": "geo",
+   "rate_mbps": 20,
+   "delay_ms": 25.2
+  },
+  {
+   "a": "iow",
+   "b": "okl",
+   "rate_mbps": 40,
+   "delay_ms": 4.2
+  },
+  {
+   "a": "iow",
+   "b": "nca",
+   "rate_mbps": 40,
+   "delay_ms": 10.3
+  },
+  {
+   "a": "iow",
+   "b": "sca",
+   "rate_mbps": 20,
+   "delay_ms": 12.5
+  },
+  {
+   "a": "okl",
+   "b": "geo",
+   "rate_mbps": 40,
+   "delay_ms": 7.6
+  },
+  {
+   "a": "geo",
+   "b": "nca",
+   "rate_mbps": 40,
+   "delay_ms": 2.8
+  },
+  {
+   "a": "geo",
+   "b": "sca",
+   "rate_mbps": 40,
+   "delay_ms": 3.2
+  },
+  {
+   "a": "nca",
+   "b": "sca",
+   "rate_mbps": 40,
+   "delay_ms": 2.6
+  },
+  {
+   "a": "ore",
+   "b": "hkg",
+   "rate_mbps": 20,
+   "delay_ms": 79.7
+  },
+  {
+   "a": "okl",
+   "b": "twn",
+   "rate_mbps": 10,
+   "delay_ms": 92.4
+  },
+  {
+   "a": "twn",
+   "b": "hkg",
+   "rate_mbps": 20,
+   "delay_ms": 5.0
+  },
+  {
+   "a": "nca",
+   "b": "bel",
+   "rate_mbps": 20,
+   "delay_ms": 50.4
+  },
+  {
+   "a": "sca",
+   "b": "nld",
+   "rate_mbps": 10,
+   "delay_ms": 51.9
+  },
+  {
+   "a": "ire",
+   "b": "nld",
+   "rate_mbps": 20,
+   "delay_ms": 6.6
+  },
+  {
+   "a": "ire",
+   "b": "bel",
+   "rate_mbps": 20,
+   "delay_ms": 5.8
+  },
+  {
+   "a": "nld",
+   "b": "bel",
+   "rate_mbps": 20,
+   "delay_ms": 2.9
+  },
+  {
+   "a": "nld",
+   "b": "fin",
+   "rate_mbps": 20,
+   "delay_ms": 10.9
+  },
+  {
+   "a": "bel",
+   "b": "fin",
+   "rate_mbps": 20,
+   "delay_ms": 13.7
+  }
+ ],
+ "hosts": {
+  "ore1": "ore",
+  "ore2": "ore",
+  "iow1": "iow",
+  "iow2": "iow",
+  "okl1": "okl",
+  "okl2": "okl",
+  "geo1": "geo",
+  "geo2": "geo",
+  "nca1": "nca",
+  "nca2": "nca",
+  "sca1": "sca",
+  "sca2": "sca",
+  "ire1": "ire",
+  "ire2": "ire",
+  "nld1": "nld",
+  "nld2": "nld",
+  "bel1": "bel",
+  "bel2": "bel",
+  "fin1": "fin",
+  "fin2": "fin",
+  "twn1": "twn",
+  "twn2": "twn",
+  "hkg1": "hkg",
+  "hkg2": "hkg"
+ }
+}

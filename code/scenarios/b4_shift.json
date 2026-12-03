@@ -1,0 +1,205 @@
+{
+ "about": "Until 15 s, the copies go to Asia and the pages come from Taiwan; then that stops, and copies to Europe and pages from the Netherlands start.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 2,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "b4",
+ "events": [],
+ "flows": [
+  {
+   "app": "video",
+   "src": "iow1",
+   "dst": "twn1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "twn1",
+   "dst": "iow1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "sca1",
+   "dst": "twn1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "twn1",
+   "dst": "sca1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ore1",
+   "dst": "hkg1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "hkg1",
+   "dst": "ore1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "okl1",
+   "dst": "ire1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ire1",
+   "dst": "okl1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "geo1",
+   "dst": "nld1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "nld1",
+   "dst": "geo1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "sca1",
+   "dst": "bel1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "bel1",
+   "dst": "sca1",
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "sca2",
+   "dst": "twn2",
+   "rate_mbps": 6,
+   "mbytes": 9.4,
+   "start_ms": 500,
+   "deadline_ms": 15000
+  },
+  {
+   "app": "bulk",
+   "src": "iow2",
+   "dst": "twn2",
+   "rate_mbps": 5,
+   "mbytes": 7.8,
+   "start_ms": 500,
+   "deadline_ms": 15000
+  },
+  {
+   "app": "bulk",
+   "src": "okl1",
+   "dst": "hkg2",
+   "rate_mbps": 2,
+   "mbytes": 3.1,
+   "start_ms": 500,
+   "deadline_ms": 15000
+  },
+  {
+   "app": "web",
+   "client": "iow1",
+   "server": "twn2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500,
+   "end_ms": 15000
+  },
+  {
+   "app": "web",
+   "client": "sca2",
+   "server": "twn2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1200,
+   "end_ms": 15000
+  },
+  {
+   "app": "web",
+   "client": "geo2",
+   "server": "twn2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1900,
+   "end_ms": 15000
+  },
+  {
+   "app": "bulk",
+   "src": "geo2",
+   "dst": "ire2",
+   "rate_mbps": 6,
+   "mbytes": 9.8,
+   "start_ms": 15000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "okl2",
+   "dst": "fin2",
+   "rate_mbps": 5,
+   "mbytes": 8.1,
+   "start_ms": 15000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "ore2",
+   "dst": "nld2",
+   "rate_mbps": 3,
+   "mbytes": 4.9,
+   "start_ms": 15000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "web",
+   "client": "okl2",
+   "server": "nld2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 15000
+  },
+  {
+   "app": "web",
+   "client": "ore2",
+   "server": "nld2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 15700
+  },
+  {
+   "app": "web",
+   "client": "nca1",
+   "server": "nld2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 16400
+  },
+  {
+   "app": "bulk",
+   "src": "nca2",
+   "dst": "bel2",
+   "rate_mbps": 4,
+   "mbytes": 13.8,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  }
+ ]
+}

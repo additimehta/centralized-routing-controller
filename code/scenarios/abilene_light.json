@@ -1,0 +1,73 @@
+{
+ "about": "A quiet day: two calls, two small copies and two web users, with room for everything on the fewest-hop paths.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 2,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "abilene",
+ "events": [],
+ "flows": [
+  {
+   "app": "video",
+   "src": "sea1",
+   "dst": "ny1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ny1",
+   "dst": "sea1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "la1",
+   "dst": "dc1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "dc1",
+   "dst": "la1",
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "kc2",
+   "dst": "chi2",
+   "rate_mbps": 3,
+   "mbytes": 10.3,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "hou2",
+   "dst": "atl2",
+   "rate_mbps": 2,
+   "mbytes": 6.9,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "web",
+   "client": "den1",
+   "server": "ny2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "snv2",
+   "server": "chi2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  }
+ ]
+}

@@ -1,0 +1,202 @@
+{
+ "about": "The control delay is 90 ms instead of 2 ms, and users in Europe, Asia and Oregon load many small pages.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 90,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "b4",
+ "events": [],
+ "flows": [
+  {
+   "app": "video",
+   "src": "ore1",
+   "dst": "hkg1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "hkg1",
+   "dst": "ore1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "geo1",
+   "dst": "twn1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "twn1",
+   "dst": "geo1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "okl1",
+   "dst": "ire1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ire1",
+   "dst": "okl1",
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "geo2",
+   "dst": "twn2",
+   "rate_mbps": 7,
+   "mbytes": 24.1,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "nca1",
+   "dst": "twn2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "okl1",
+   "dst": "hkg2",
+   "rate_mbps": 3,
+   "mbytes": 10.3,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "geo1",
+   "dst": "fin2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "iow1",
+   "dst": "nld2",
+   "rate_mbps": 4,
+   "mbytes": 13.8,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "okl2",
+   "dst": "ire2",
+   "rate_mbps": 3,
+   "mbytes": 10.3,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "web",
+   "client": "iow2",
+   "server": "twn2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "sca2",
+   "server": "twn2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "okl2",
+   "server": "hkg2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "nca2",
+   "server": "hkg2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "okl2",
+   "server": "ire2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "geo2",
+   "server": "ire2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "nca2",
+   "server": "fin2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "hkg1",
+   "server": "ore2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "twn1",
+   "server": "ore2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "ire1",
+   "server": "ore2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 1900
+  },
+  {
+   "app": "web",
+   "client": "nld1",
+   "server": "ore2",
+   "page_kbytes": 200,
+   "rate_mbps": 8,
+   "think_ms": 1000,
+   "start_ms": 2600
+  }
+ ]
+}

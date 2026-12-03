@@ -1,0 +1,126 @@
+{
+ "name": "abilene",
+ "switches": [
+  "sea",
+  "snv",
+  "la",
+  "den",
+  "kc",
+  "hou",
+  "chi",
+  "ind",
+  "atl",
+  "dc",
+  "ny"
+ ],
+ "links": [
+  {
+   "a": "sea",
+   "b": "snv",
+   "rate_mbps": 20,
+   "delay_ms": 8.5
+  },
+  {
+   "a": "sea",
+   "b": "den",
+   "rate_mbps": 20,
+   "delay_ms": 12.3
+  },
+  {
+   "a": "snv",
+   "b": "la",
+   "rate_mbps": 20,
+   "delay_ms": 3.8
+  },
+  {
+   "a": "snv",
+   "b": "den",
+   "rate_mbps": 20,
+   "delay_ms": 11.3
+  },
+  {
+   "a": "la",
+   "b": "hou",
+   "rate_mbps": 20,
+   "delay_ms": 16.5
+  },
+  {
+   "a": "den",
+   "b": "kc",
+   "rate_mbps": 20,
+   "delay_ms": 6.7
+  },
+  {
+   "a": "kc",
+   "b": "hou",
+   "rate_mbps": 20,
+   "delay_ms": 7.8
+  },
+  {
+   "a": "kc",
+   "b": "ind",
+   "rate_mbps": 20,
+   "delay_ms": 5.5
+  },
+  {
+   "a": "hou",
+   "b": "atl",
+   "rate_mbps": 20,
+   "delay_ms": 8.5
+  },
+  {
+   "a": "atl",
+   "b": "ind",
+   "rate_mbps": 5,
+   "delay_ms": 5.2
+  },
+  {
+   "a": "atl",
+   "b": "dc",
+   "rate_mbps": 20,
+   "delay_ms": 6.5
+  },
+  {
+   "a": "ind",
+   "b": "chi",
+   "rate_mbps": 20,
+   "delay_ms": 2.0
+  },
+  {
+   "a": "chi",
+   "b": "ny",
+   "rate_mbps": 20,
+   "delay_ms": 8.6
+  },
+  {
+   "a": "ny",
+   "b": "dc",
+   "rate_mbps": 20,
+   "delay_ms": 2.5
+  }
+ ],
+ "hosts": {
+  "sea1": "sea",
+  "sea2": "sea",
+  "snv1": "snv",
+  "snv2": "snv",
+  "la1": "la",
+  "la2": "la",
+  "den1": "den",
+  "den2": "den",
+  "kc1": "kc",
+  "kc2": "kc",
+  "hou1": "hou",
+  "hou2": "hou",
+  "chi1": "chi",
+  "chi2": "chi",
+  "ind1": "ind",
+  "ind2": "ind",
+  "atl1": "atl",
+  "atl2": "atl",
+  "dc1": "dc",
+  "dc2": "dc",
+  "ny1": "ny",
+  "ny2": "ny"
+ }
+}

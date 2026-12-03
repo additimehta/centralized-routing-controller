@@ -1,0 +1,151 @@
+{
+ "about": "Calls and copies from the west and the midwest to Chicago and New York, and pages and a copy coming back.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 2,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "abilene",
+ "events": [],
+ "flows": [
+  {
+   "app": "video",
+   "src": "sea1",
+   "dst": "ny1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ny1",
+   "dst": "sea1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "snv1",
+   "dst": "chi1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "chi1",
+   "dst": "snv1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "den1",
+   "dst": "ny1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ny1",
+   "dst": "den1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "la1",
+   "dst": "dc1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "dc1",
+   "dst": "la1",
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "sea2",
+   "dst": "chi2",
+   "rate_mbps": 8,
+   "mbytes": 27.5,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "snv2",
+   "dst": "ny2",
+   "rate_mbps": 7,
+   "mbytes": 24.1,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "kc2",
+   "dst": "ny2",
+   "rate_mbps": 7,
+   "mbytes": 24.1,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "den2",
+   "dst": "chi2",
+   "rate_mbps": 4,
+   "mbytes": 13.8,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "chi2",
+   "dst": "sea2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "web",
+   "client": "sea2",
+   "server": "ny2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "den2",
+   "server": "ny2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "kc1",
+   "server": "ny2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1900
+  },
+  {
+   "app": "web",
+   "client": "snv2",
+   "server": "chi2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "hou1",
+   "server": "chi2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1200
+  }
+ ]
+}

@@ -1,0 +1,142 @@
+{
+ "about": "The Council Bluffs switch, which most of the US traffic crosses, goes down at 5 s and comes back at 20 s with an empty table.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 2,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "b4",
+ "events": [
+  {
+   "time_ms": 5000,
+   "switch_down": "iow"
+  },
+  {
+   "time_ms": 20000,
+   "switch_up": "iow"
+  }
+ ],
+ "flows": [
+  {
+   "app": "video",
+   "src": "ore1",
+   "dst": "nca1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "nca1",
+   "dst": "ore1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "nca1",
+   "dst": "hkg1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "hkg1",
+   "dst": "nca1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "okl1",
+   "dst": "ire1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "ire1",
+   "dst": "okl1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "geo1",
+   "dst": "twn1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "twn1",
+   "dst": "geo1",
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "nca2",
+   "dst": "twn2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "sca2",
+   "dst": "twn2",
+   "rate_mbps": 4,
+   "mbytes": 13.8,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "ore2",
+   "dst": "fin2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "okl2",
+   "dst": "nld2",
+   "rate_mbps": 4,
+   "mbytes": 13.8,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "geo2",
+   "dst": "twn2",
+   "rate_mbps": 5,
+   "mbytes": 17.2,
+   "start_ms": 500,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "web",
+   "client": "nca2",
+   "server": "ore2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "sca1",
+   "server": "ore2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 1200
+  },
+  {
+   "app": "web",
+   "client": "okl2",
+   "server": "hkg2",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  }
+ ]
+}

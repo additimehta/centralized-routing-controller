@@ -1,0 +1,121 @@
+{
+ "about": "Calls and pages to Washington run all along; at 8 s, six sites start copying to the Washington data center.",
+ "seed": 1,
+ "duration_ms": 30000,
+ "queue_ms": 50,
+ "control_delay_ms": 2,
+ "report_ms": 100,
+ "table_size": null,
+ "topology": "abilene",
+ "events": [],
+ "flows": [
+  {
+   "app": "video",
+   "src": "la1",
+   "dst": "dc1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "dc1",
+   "dst": "la1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "sea1",
+   "dst": "dc1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "dc1",
+   "dst": "sea1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "den1",
+   "dst": "dc1",
+   "start_ms": 500
+  },
+  {
+   "app": "video",
+   "src": "dc1",
+   "dst": "den1",
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "dc1",
+   "server": "snv1",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "web",
+   "client": "dc2",
+   "server": "hou1",
+   "page_kbytes": 1500,
+   "rate_mbps": 8,
+   "think_ms": 3000,
+   "start_ms": 500
+  },
+  {
+   "app": "bulk",
+   "src": "sea2",
+   "dst": "dc2",
+   "rate_mbps": 4,
+   "mbytes": 10.0,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "snv2",
+   "dst": "dc2",
+   "rate_mbps": 4,
+   "mbytes": 10.0,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "den2",
+   "dst": "dc2",
+   "rate_mbps": 4,
+   "mbytes": 10.0,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "kc2",
+   "dst": "dc2",
+   "rate_mbps": 4,
+   "mbytes": 10.0,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "la2",
+   "dst": "dc2",
+   "rate_mbps": 4,
+   "mbytes": 10.0,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  },
+  {
+   "app": "bulk",
+   "src": "hou2",
+   "dst": "dc2",
+   "rate_mbps": 3,
+   "mbytes": 7.5,
+   "start_ms": 8000,
+   "deadline_ms": 30000
+  }
+ ]
+}
