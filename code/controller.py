@@ -16,10 +16,13 @@ class Controller:
         self.busy_ports = set()
         self.threshold_streaks = {}
         self.interval_capacity = {}
+        self.link_delay = {}
         for link in topo.links:
             capacity = link.rate_mbps * 1000 * topo.report_ms / 8
-            self.interval_capacity[link.a, link.a_port] = capacity
-            self.interval_capacity[link.b, link.b_port] = capacity
+            for endpoint in ((link.a, link.a_port), (link.b, link.b_port)):
+                self.interval_capacity[endpoint] = capacity
+                self.link_delay[endpoint] = link.delay_ms
+        self.max_capacity = max(self.interval_capacity.values(), default=1)
         self.neighbors = {
             switch: [
                 (peer, peer_port)
@@ -29,8 +32,8 @@ class Controller:
             for switch, ports in topo.ports.items()
         }
         self.bulk_port = topo.app_ports["bulk"]
-        # Finite tables keep the compact destination rules and carry bulk normally.
-        self.track_bulk = topo.table_size is None
+        # Leave space for flow rules when the simulator provides an unlimited table.
+        self.class_routes = topo.table_size is None
         self.bulk_paths = {}
         self.bulk_activity = {}
         self.port_load = {}
@@ -39,23 +42,25 @@ class Controller:
 
     def update_routes(self):
         desired = {}
-        self.regular_paths = {}
+        self.bulk_defaults = {}
         for host, (edge, host_port) in self.topo.hosts.items():
-            regular = self.shortest_paths(edge, host_port)
-            self.regular_paths[host] = regular
-            for switch, port in regular.items():
-                if self.track_bulk:
-                    # Leave bulk unmatched until its first packet identifies the transfer.
+            if self.class_routes:
+                video = self.shortest_paths(edge, host_port, "video")
+                web = self.shortest_paths(edge, host_port, "web")
+                self.bulk_defaults[host] = self.shortest_paths(edge, host_port, "bulk")
+                for switch, port in web.items():
                     desired[switch, "*", host, self.topo.app_ports["web"], "*"] = (1, port)
+                for switch, port in video.items():
                     desired[switch, "*", host, self.topo.app_ports["video"], "*"] = (2, port)
                     desired[switch, "*", host, "*", self.topo.app_ports["video"]] = (3, port)
-                else:
+            else:
+                for switch, port in self.shortest_paths(edge, host_port, "shared").items():
                     desired[switch, "*", host, "*", "*"] = (1, port)
 
         for flow, path in self.bulk_paths.items():
             src, dst, _, _ = flow
             if not path or any(hop in self.down_ports for hop in path):
-                path = self.trace_path(src, dst, self.regular_paths[dst])
+                path = self.trace_path(src, dst, self.bulk_defaults[dst])
                 self.bulk_paths[flow] = path
             for switch, port in path:
                 desired[switch, *flow] = (4, port)
@@ -69,7 +74,7 @@ class Controller:
             if key not in self.rules:
                 self.install_rule(key, priority, port)
 
-    def shortest_paths(self, edge, host_port, bulk_load=None, current_path=()):
+    def shortest_paths(self, edge, host_port, traffic_class, bulk_load=None, current_path=()):
         distances = {edge: 0}
         forwarding_ports = {edge: host_port}
         # Break equal-cost ties in discovery order, as the baseline BFS does.
@@ -84,16 +89,24 @@ class Controller:
                 if outgoing_port in self.down_ports:
                     continue
                 cost = 3 if outgoing_port in self.busy_ports else 1
+                capacity = self.interval_capacity[outgoing_port]
+                delay = self.link_delay[outgoing_port]
+                if traffic_class == "video":
+                    cost += delay / 40
+                elif traffic_class == "web":
+                    cost += delay / 80 + self.max_capacity / capacity / 2
+                elif traffic_class == "bulk":
+                    cost *= self.max_capacity / capacity
                 if bulk_load is not None:
                     load, measured_at = self.port_load.get(outgoing_port, (0, float("-inf")))
                     if clock.now() - measured_at > self.topo.report_ms:
                         continue
                     if outgoing_port not in current_path:
                         load += bulk_load
-                    utilization = load / self.interval_capacity[outgoing_port]
+                    utilization = load / capacity
                     if utilization > 0.9:
                         continue
-                    cost = 1 + utilization
+                    cost = 1 + utilization + self.max_capacity / capacity / 4
                 candidate = distance + cost
                 if candidate < distances.get(peer, float("inf")):
                     distances[peer] = candidate
@@ -123,14 +136,14 @@ class Controller:
 
     def on_table_miss(self, switch, pkt):
         flow = (pkt.src, pkt.dst, pkt.sport, pkt.dport)
-        if self.track_bulk and pkt.dport == self.bulk_port:
+        if self.class_routes and pkt.dport == self.bulk_port:
             if flow not in self.bulk_paths:
-                self.bulk_paths[flow] = self.trace_path(pkt.src, pkt.dst, self.regular_paths[pkt.dst])
+                self.bulk_paths[flow] = self.trace_path(pkt.src, pkt.dst, self.bulk_defaults[pkt.dst])
                 self.bulk_activity[flow] = (clock.now(), 0, float("-inf"))
                 self.update_routes()
                 return
             key = (switch, *flow)
-        elif self.track_bulk:
+        elif self.class_routes:
             if pkt.dport == self.topo.app_ports["video"]:
                 key = (switch, "*", pkt.dst, "*", pkt.dport)
             else:
@@ -179,7 +192,7 @@ class Controller:
                 continue
             src, dst, _, _ = flow
             edge, host_port = self.topo.hosts[dst]
-            ports = self.shortest_paths(edge, host_port, load, path)
+            ports = self.shortest_paths(edge, host_port, "bulk", load, path)
             alternate = self.trace_path(src, dst, ports)
             if not alternate or not congested.difference(alternate):
                 continue
@@ -232,7 +245,7 @@ class Controller:
 
         if changed:
             self.update_routes()
-        if self.track_bulk:
+        if self.class_routes:
             self.rebalance_bulk(now)
 
     def on_port_down(self, switch, port):
