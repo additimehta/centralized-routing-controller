@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CS 456 A2: Routing with a central controller</title>
+<style>
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+    color: #222;
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 25px 20px 60px;
+  }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  h2 { font-size: 19px; margin: 40px 0 10px; border-bottom: 1px solid #ddd; padding-bottom: 4px; }
+  h3 { font-size: 16px; margin: 24px 0 8px; }
+  p.meta { margin: 0 0 4px; color: #555; }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; }
+  th, td { padding: 7px 10px; border: 1px solid #ddd; text-align: left; vertical-align: top; }
+  th { background-color: #f5f5f5; border-bottom: 2px solid #333; }
+  code { background: #f3f3f3; padding: 1px 4px; border-radius: 3px; font-size: 14px; }
+  pre { background: #f6f6f6; padding: 10px 14px; overflow-x: auto; font-size: 13.5px; line-height: 1.45; }
+  pre code { background: none; padding: 0; }
+  li { margin-bottom: 6px; }
+  .tbd { background: #fff3b0; padding: 0 3px; }
+  .chk { background: #d6e6ff; }
+  .footnote { font-size: 13px; color: #555; }
+  .box { border: 1px solid #ddd; background: #fafafa; padding: 10px 14px; margin: 12px 0; }
+  .table-wrap { overflow-x: auto; }
+  .fig { margin: 16px 0 20px; }
+  .fig svg { width: 100%; height: auto; display: block; }
+  .fig figcaption { color: #555; font-size: 14px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<h1>Assignment 2: Routing with a central controller</h1>
+<p class="meta">CS 456, Fall 2026</p>
+<p class="meta">Due Thu, Dec 3, 11:59 pm</p>
+
+<p>In this assignment, you'll use a central controller to decide paths for network traffic flows. Several large companies that connect their data centers to each other over their own wide area networks (WANs), for example Google with B4<sup><a href="#fn1" id="r1">1</a></sup> and Microsoft with SWAN<sup><a href="#fn2" id="r2">2</a></sup>, use a central controller. A central controller that knows where the traffic is going can place it on paths more carefully than each switch could on its own.</p>
+
+<h2>Use of AI</h2>
+<ul>
+  <li><strong>Code:</strong> you may use AI tools to help write your code. You are responsible for the submitted code and should understand it well enough to explain both your design decisions and any part of your code.</li>
+  <li><strong>Report:</strong> must be written by you, without the help of AI. The report is about your design decisions and the rationale behind them. We may ask you to meet with us and explain your code and your report. If you cannot demonstrate a sufficiently deep understanding of your design decisions and code, you will receive a penalty, which can include receiving no marks for this assignment and more.</li>
+</ul>
+
+<h2>1. Overview</h2>
+<figure class="fig">
+<svg viewBox="0 0 880 422" role="img" aria-label="The controller at the top, connected to every switch by the control channel. Switches report table misses, rule counts and ports going down or up to the controller; the controller installs and removes rules on the switches. Below, inside a box labelled example network, four switches are connected by links, and hosts running video, web and bulk applications are attached to them.">
+  <defs>
+    <marker id="ahc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f5fb3"></path></marker>
+  </defs>
+  <style>
+    .you { fill: #e3ecfb; stroke: #2f5fb3; stroke-width: 1.5; }
+    .sw { fill: #f3f3f3; stroke: #555; stroke-width: 1.5; }
+    .host { fill: #fff; stroke: #999; }
+    .box { fill: none; stroke: #999; stroke-width: 1.2; }
+    .ln { stroke: #333; stroke-width: 2; fill: none; }
+    .ctl { stroke: #2f5fb3; stroke-width: 1.2; stroke-dasharray: 5 4; fill: none; }
+    .t { font: 14px Arial, Helvetica, sans-serif; fill: #222; }
+    .h { font: bold 15px Arial, Helvetica, sans-serif; fill: #222; }
+    .s { font: 15px Arial, Helvetica, sans-serif; fill: #555; }
+    .b { font: 13px Arial, Helvetica, sans-serif; fill: #555; }
+    .f { font: bold 15px Menlo, Consolas, monospace; fill: #2f5fb3; }
+    .f2 { font: 13px Menlo, Consolas, monospace; fill: #2f5fb3; }
+  </style>
+  <rect class="you" x="280" y="8" width="320" height="92" rx="8"></rect>
+  <text class="h" x="440" y="32" text-anchor="middle">Controller</text>
+  <text class="f" x="440" y="54" text-anchor="middle">controller.py</text>
+  <text class="f2" x="440" y="76" text-anchor="middle">__init__(net, topo)</text>
+  <text class="b" x="440" y="92" text-anchor="middle">runs at time 0, before any traffic</text>
+
+  <text class="s" x="20" y="26">switch → controller:</text>
+  <text class="f" x="20" y="48">on_table_miss, on_counts,</text>
+  <text class="f" x="20" y="70">on_port_down, on_port_up</text>
+  <text class="s" x="20" y="100">controller → switch:</text>
+  <text class="f" x="20" y="122">net.install, net.remove</text>
+
+  <path class="ctl" d="M320,100 L150,190" marker-start="url(#ahc)" marker-end="url(#ahc)"></path>
+  <path class="ctl" d="M405,100 L360,190" marker-start="url(#ahc)" marker-end="url(#ahc)"></path>
+  <path class="ctl" d="M480,100 L540,190" marker-start="url(#ahc)" marker-end="url(#ahc)"></path>
+  <path class="ctl" d="M565,100 L740,190" marker-start="url(#ahc)" marker-end="url(#ahc)"></path>
+
+  <rect class="box" x="20" y="150" width="840" height="264" rx="6"></rect>
+  <text class="b" x="32" y="406">Example network (not what is tested)</text>
+
+  <line class="ln" x1="185" y1="212" x2="325" y2="212"></line>
+  <line class="ln" x1="395" y1="212" x2="505" y2="212"></line>
+  <line class="ln" x1="575" y1="212" x2="705" y2="212"></line>
+  <path class="ln" d="M150,234 Q440,300 740,234"></path>
+  <rect class="sw" x="115" y="190" width="70" height="44" rx="6"></rect><text class="t" x="150" y="217" text-anchor="middle">s1</text>
+  <rect class="sw" x="325" y="190" width="70" height="44" rx="6"></rect><text class="t" x="360" y="217" text-anchor="middle">s2</text>
+  <rect class="sw" x="505" y="190" width="70" height="44" rx="6"></rect><text class="t" x="540" y="217" text-anchor="middle">s3</text>
+  <rect class="sw" x="705" y="190" width="70" height="44" rx="6"></rect><text class="t" x="740" y="217" text-anchor="middle">s4</text>
+
+  <line class="ln" x1="130" y1="234" x2="90" y2="335" style="stroke-width:1.2"></line>
+  <line class="ln" x1="170" y1="234" x2="210" y2="335" style="stroke-width:1.2"></line>
+  <line class="ln" x1="540" y1="234" x2="540" y2="335" style="stroke-width:1.2"></line>
+  <line class="ln" x1="740" y1="234" x2="740" y2="335" style="stroke-width:1.2"></line>
+  <rect class="host" x="40" y="335" width="100" height="50" rx="6"></rect><text class="t" x="90" y="357" text-anchor="middle">h1</text><text class="b" x="90" y="375" text-anchor="middle">video call</text>
+  <rect class="host" x="160" y="335" width="100" height="50" rx="6"></rect><text class="t" x="210" y="357" text-anchor="middle">h2</text><text class="b" x="210" y="375" text-anchor="middle">web browsing</text>
+  <rect class="host" x="490" y="335" width="100" height="50" rx="6"></rect><text class="t" x="540" y="357" text-anchor="middle">server</text><text class="b" x="540" y="375" text-anchor="middle">web, backups</text>
+  <rect class="host" x="690" y="335" width="100" height="50" rx="6"></rect><text class="t" x="740" y="357" text-anchor="middle">h3</text><text class="b" x="740" y="375" text-anchor="middle">video call</text>
+</svg>
+</figure>
+
+<p>The assignment has the following deliverables:</p>
+<ul>
+  <li><strong>The controller</strong> (<code>controller.py</code>). A single program that decides the paths and installs the rules.</li>
+  <li><strong>The report</strong> (<code>report.pdf</code>). A report explaining your design decisions and the rationale behind them.</li>
+</ul>
+<p>The starter code also has <code>sim.py</code>, which runs a scenario and prints your score; <code>clock.py</code>, the simulated clock (Section 4); <code>baseline/</code>, a simple working <code>controller.py</code> to compare against; <code>scenarios/</code>, practice scenarios; and <code>topologies/</code>, the two networks the scenarios run on (Section 6). The <code>controller.py</code> in the starter code is a copy of the baseline. Use Python 3.14, the latest version, and only the standard library.</p>
+<pre><code>python3 sim.py scenarios/abilene_static.json baseline  # run the baseline
+python3 sim.py scenarios/abilene_static.json           # run yours (a copy of the baseline, for now)</code></pre>
+<p>On Windows, use <code>python</code> or <code>py</code> instead of <code>python3</code>.</p>
+
+<h2>2. The network</h2>
+<p>Your controller is given a network topology at the start. A topology consists of switches, hosts and links. Each host is attached to one switch.</p>
+<p><strong>Links.</strong> When a packet is sent over a link, it goes through the following steps:</p>
+<ol>
+  <li><strong>Queuing.</strong> If a packet arrives while the link is busy transmitting another packet, it waits in a queue behind the packets already waiting to be transmitted on that link (the queuing delay). The queue holds up to 50 ms worth of packets at the link's rate. A packet that arrives when the queue is full is dropped.</li>
+  <li><strong>Transmission.</strong> Once a packet gets to the head of the queue, it is transmitted on the link. The time it takes to put the packet onto the link is the packet size divided by the link rate (the transmission delay).</li>
+  <li><strong>Propagation.</strong> The packet arrives at the other end after the propagation delay.</li>
+</ol>
+<p>Links are bidirectional, and have the same rate and propagation delay in each direction. The network never corrupts or duplicates packets.</p>
+
+<h2>3. The switches</h2>
+<p><strong>Switch ports.</strong> Each switch numbers its links 1, 2, 3, and so on. So a link between two switches has a separate number at each end, and a link to a host just has a number at the switch end. A link's number at a switch is commonly called a port, which is the word used in this assignment as well.</p>
+<p><strong>Identifying traffic flows.</strong> Every packet carries the following four header fields: its source host, its destination host, its transport source port and its transport destination port. The ports are the transport layer's ports, which have nothing to do with switch ports. As we have seen in class, transport protocols like UDP and TCP use them to distinguish between different connections (Section 5). The packets of one connection, in one direction, all have the same four values. So the switch can use these four fields to identify which flow a packet belongs to.</p>
+<p><strong>Forwarding rules.</strong> Each switch has a table of rules. A rule has a <strong>match</strong>, a <strong>switch port</strong> and a <strong>priority</strong>:</p>
+<ul>
+  <li>The match specifies a value for each of the above four packet header fields. Any of them can be left as a wildcard, written <code>*</code>, which matches any value. For example, the match (<code>*</code>, <code>h3</code>, <code>*</code>, <code>*</code>) matches every packet destined to <code>h3</code>, independent of which connection it belongs to, and (<code>h2</code>, <code>h3</code>, <code>443</code>, <code>51234</code>) matches all packets going from <code>h2</code> port <code>443</code> to <code>h3</code> port <code>51234</code>, i.e., one direction of one connection only.</li>
+  <li>When several rules match a packet, the one with the highest priority applies.</li>
+  <li>Two rules on the same switch cannot have the same priority if some packet could match both of them (Section 4).</li>
+  <li>A switch can only hold a limited number of rules, determined by <code>table_size</code>, which is provided to your controller.</li>
+</ul>
+<p>When a switch receives a packet, it does the following:</p>
+<ol>
+  <li>If the switch is down, the packet is lost.</li>
+  <li>If no rule matches the packet, this is called a <strong>table miss</strong>. The switch drops the packet, and tells the controller about it with <code>on_table_miss</code> (Section 4). Every packet that misses is reported.</li>
+  <li>Otherwise, the switch decrements the packet's <strong>TTL</strong> (time to live) and sends the packet out of the rule's port. The TTL is a count carried in the metadata of every packet. It starts at 64 when the packet leaves the host, and a packet whose TTL reaches zero is dropped. This is a technique used in networks to guard against packets being sent around in a loop.</li>
+</ol>
+<p><strong>Counts.</strong> Each rule is associated with a count that tracks how many bytes have been forwarded based on it since it was installed. At a fixed interval, <code>report_ms</code> (100 ms in most scenarios; your controller is given the value), each switch sends the current counts of all its rules to the controller (<code>on_counts</code>, Section 4).</p>
+<p><strong>Failures.</strong> In some scenarios, links and switches go down, and may come back later:</p>
+<ul>
+  <li>When a link goes down, the packets waiting in its queue, being transmitted or propagating are lost, and so are the packets sent onto it while it is down. When a link goes down, the switches at both ends tell the controller with <code>on_port_down</code>, and with <code>on_port_up</code> when it comes back.</li>
+  <li>When a switch goes down, all its links go down. Its neighbors tell the controller that their ports to it went down. The switch itself sends nothing while it is down, and the messages the controller sends to it are lost.</li>
+  <li>When a switch comes back, its table is empty. It tells the controller that each of its ports is up, and its neighbors tell the controller that their ports to it are up.</li>
+</ul>
+
+<h2>4. The central controller</h2>
+<p>Implement the <code>Controller</code> class in <code>controller.py</code>:</p>
+<pre><code>class Controller:
+    def __init__(self, net, topo): ...
+    def on_table_miss(self, switch, pkt_meta): ...
+    def on_counts(self, switch, counts): ...
+    def on_port_down(self, switch, port): ...
+    def on_port_up(self, switch, port): ...</code></pre>
+<ul>
+  <li>The simulator creates your <code>Controller</code> at time 0, before any application starts, and the switches start with empty tables. The controller can install rules at any time, including in <code>__init__</code>.</li>
+  <li><code>on_table_miss(switch, pkt_meta)</code>: a packet matched no rule on <code>switch</code> and was dropped. <code>pkt_meta</code> has the fields <code>src</code> and <code>dst</code> (host names), <code>sport</code> and <code>dport</code> (transport port numbers), <code>in_port</code> (the switch port it arrived on) and <code>size</code> (in bytes).</li>
+  <li><code>on_counts(switch, counts)</code>: <code>counts</code> is a dictionary from rule id (the int that <code>net.install</code> returned) to the number of bytes forwarded according to that rule since it was installed, for every rule on <code>switch</code>.</li>
+  <li><code>on_port_down(switch, port)</code> and <code>on_port_up(switch, port)</code>: the link on port number <code>port</code> of the switch named <code>switch</code> went down, or came back.</li>
+</ul>
+<p><strong>Installing and removing rules.</strong> Your controller can change the switches' tables through the <code>net</code> object:</p>
+<ul>
+  <li><code>net.install(switch, port, priority, src, dst, sport, dport)</code>: sends a message to the switch over the control channel (see below) to add a rule that sends the matching packets out of <code>port</code>. <code>switch</code> is a switch name, a string such as <code>"chi"</code>; <code>port</code> is one of that switch's port numbers, an int; <code>priority</code> is an int, and when several rules match a packet, the one with the highest priority applies (Section 3); <code>src</code> and <code>dst</code> are host names, strings such as <code>"ny1"</code>, or <code>"*"</code>; <code>sport</code> and <code>dport</code> are transport port numbers, ints such as <code>443</code>, or <code>"*"</code>. It returns the new rule's id, an int, which identifies the rule in <code>on_counts</code> and <code>net.remove</code>.</li>
+  <li><code>net.remove(switch, rule_id)</code>: sends a message to the switch to remove that rule. Removing a rule that does not exist has no effect.</li>
+</ul>
+<p>If the controller installs a rule with the same priority as a rule already on that switch (or on its way there), and some packet could match both, the run stops with an error. This also happens if the controller installs a rule on a switch whose table is full.</p>
+<p><strong>The control channel.</strong> Switches and the controller talk over dedicated one-on-one control channels, which use a separate set of links from the ones used for data transfers; these links are not part of the topology given to you. Messages on these control channels are never lost and always arrive in the order they were sent, but each takes a <strong>control delay</strong> (2 ms in most scenarios) to arrive, <strong>in both directions</strong>. In particular:</p>
+<ul>
+  <li>A rule installed by the controller can only start being used once the install message reaches the switch.</li>
+  <li>If the controller asks to remove a rule, the rule is still used in the switch until the message reaches the switch.</li>
+  <li>The table misses, counts and switch port changes sent from the switches to the controller describe the switch as it was one control delay ago.</li>
+  <li>In some scenarios the control delay is much larger. In <code>b4_far_controller</code> it is 90 ms, so a rule installed in reaction to a table miss reaches the switch 180 ms after the packet was dropped.</li>
+  <li>The control delay is the same for every switch, so when the controller changes a path, all the switches on it get the new rules at the same time. If you are curious: what would the controller have to do if not all switches get the new rules at the same time? This is not part of the assignment, just something to think about.</li>
+</ul>
+<p><strong>The topology.</strong> <code>topo</code> describes the network as it is at time 0:</p>
+<ul>
+  <li><code>topo.network</code>: the name of the network, <code>"abilene"</code> or <code>"b4"</code> (Section 6).</li>
+  <li><code>topo.switches</code>: a list of switch names (strings).</li>
+  <li><code>topo.hosts</code>: a dictionary from each host's name to <code>(switch, port)</code>: the name of the switch the host is attached to and the port number on that switch.</li>
+  <li><code>topo.ports</code>: a dictionary from each switch's name to a dictionary from each of its port numbers to <code>(neighbor, neighbor_port)</code>: the name of the switch or host at the other end of that link, and the port number at that end. For a host, <code>neighbor_port</code> is 0.</li>
+  <li><code>topo.links</code>: a list of the links between switches. Each has <code>a</code> and <code>b</code> (the two switches' names), <code>a_port</code> and <code>b_port</code> (the link's port number at each), <code>rate_mbps</code> and <code>delay_ms</code> (the one-way propagation delay).</li>
+  <li><code>topo.app_ports</code>: <code>{"video": 3478, "web": 443, "bulk": 873}</code>, the well-known transport port of each application (Section 5).</li>
+  <li><code>topo.report_ms</code>: how often the switches send their counts, in ms.</li>
+  <li><code>topo.control_delay_ms</code>: the control delay, in ms.</li>
+  <li><code>topo.table_size</code>: the maximum number of rules a switch table can hold, an int, or <code>None</code> if there is no limit.</li>
+</ul>
+<p>Your controller is not told which applications run, between which hosts, or when, nor how much they send. It needs to find out this information dynamically from what it receives from the switches.</p>
+<p><strong>Simulated time and timers.</strong> As in A1, you can use the <code>clock</code> module (add <code>import clock</code> at the top of your file):</p>
+<ul>
+  <li><code>clock.now()</code>: the current simulated time, in ms.</li>
+  <li><code>clock.set_timer(delay_ms: float, fn)</code>: call <code>fn()</code> after <code>delay_ms</code> of simulated time. Returns a timer object. You can call <code>cancel()</code> on it to stop the timer.</li>
+</ul>
+<p><strong>Additional notes.</strong></p>
+<ul>
+  <li>The simulator does not simulate processing time. It does not advance time while your code is running, so your code appears to run instantaneously.</li>
+  <li>Your code should only use what the simulator gives it: its arguments, <code>net</code>, <code>topo</code>, <code>clock</code>, and the messages from the switches. For example, it should not open or read any files, such as the scenario files.</li>
+  <li>Put all your code in <code>controller.py</code>. The simulator only loads this file, so code in other files you create will not be found when we grade your solution.</li>
+</ul>
+
+<h2>5. The applications</h2>
+<p>Every traffic flow in the network comes from one of the following three applications. The paths the controller selects affect how well the applications do, which determines the score. So the controller should determine which application each flow belongs to and select paths accordingly.</p>
+<div class="table-wrap">
+<table>
+  <tbody><tr><th>Application</th><th>Transport port</th><th>Traffic pattern</th><th>Set by the scenario</th><th>Requirements</th></tr>
+  <tr><td><strong>Video call</strong></td><td>port 3478 on the callee's side</td><td>A video frame every 40 ms, split into 1500-byte packets and sent at a fixed rate <em>r</em>. The calls are two-way, so each call is two streams of traffic with these properties, one in each direction (they do not need to take the same path).</td><td>The rate <em>r</em> (for example, 1.7 Mbps).</td><td>Every frame should reach the other side within 150 ms of leaving its source host.</td></tr>
+  <tr><td><strong>Web</strong></td><td>source port 443</td><td>A user asks for a page from a server, waits a few seconds after receiving it, and then asks for another. The server sends each page at a fixed rate <em>r</em>.</td><td>The page size <em>S</em> (for example, 1.5 MB), the rate <em>r</em> (for example, 8 Mbps) and how long the user waits between pages.</td><td>Every page should reach the user within 2 seconds of being requested.</td></tr>
+  <tr><td><strong>Bulk copy</strong></td><td>destination port 873</td><td>A large backup from one host to another, sent at a fixed rate <em>r</em>.</td><td>The size <em>S</em> (for example, 25 MB), the rate <em>r</em> (for example, 8 Mbps) and the deadline <em>D</em>.</td><td>As much of the backup as possible should be delivered by the deadline <em>D</em>.</td></tr>
+</tbody></table>
+</div>
+<p>Note that a video call or a bulk copy keep their ports for their whole length, while for web browsing, each page a user loads is a new connection with a new port on the user's side.</p>
+<p><strong>Simplified transport layer.</strong> To keep the focus on routing, the transport layer in this assignment is simplified in two ways. First, the end points do not do congestion control. That is, they send application data at the specified fixed rate no matter what the network does. Second, there are no acknowledgements. The simulator acts as an oracle and tells the sender about each lost packet 200 ms after it was sent. Application data is sent in 1500-byte packets, except for the last packet of a frame, a page or a copy, which can be shorter. Depending on the application, the sender reacts differently to a lost packet:</p>
+<ul>
+  <li>If the lost packet belongs to a video call, there is no retransmission. If one packet of a frame is lost, the entire frame is considered lost and is not delivered to the video player.</li>
+  <li>If the lost packet belongs to a web page or a bulk copy, the sender sends the lost packet again as soon as it learns about the loss.</li>
+</ul>
+
+<h2>6. Scenarios</h2>
+<p>Your controller will be evaluated on the following topologies, inspired by two real networks. We have just decreased the link rates compared to the real networks (for example, 20 Mbps instead of 10 Gbps) so that each simulation run takes only a few seconds. You can customize your controller's decisions to these topologies. In fact, this is what operators of such networks typically do. They design their routing strategy based on the particular topology of their network. <code>topo.network</code> tells your controller which one of these two topologies it is running on.</p>
+<p><strong>Abilene</strong> is the Internet2 research backbone that connected universities across the US in the early 2000s.</p>
+<figure class="fig" id="fig-abilene">
+<svg viewBox="0 0 900 400" role="img" aria-label="Abilene: the switches as boxes with the city under each, and the links between them labelled with rate and delay">
+  <style>
+    .sw { fill: #f3f3f3; stroke: #555; stroke-width: 1.5; }
+    .ln { stroke: #333; fill: none; }
+    .n { font: bold 13px Menlo, Consolas, monospace; fill: #222; text-anchor: middle; }
+    .c { font: 11px Arial, Helvetica, sans-serif; fill: #555; text-anchor: middle; }
+    .l { font: 11px Arial, Helvetica, sans-serif; fill: #555; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  </style>
+  <line class="ln" x1="90" y1="60" x2="110" y2="230" stroke-width="2.5"></line>
+  <line class="ln" x1="90" y1="60" x2="330" y2="170" stroke-width="2.5"></line>
+  <line class="ln" x1="110" y1="230" x2="190" y2="330" stroke-width="2.5"></line>
+  <line class="ln" x1="110" y1="230" x2="330" y2="170" stroke-width="2.5"></line>
+  <line class="ln" x1="190" y1="330" x2="470" y2="350" stroke-width="2.5"></line>
+  <line class="ln" x1="330" y1="170" x2="480" y2="190" stroke-width="2.5"></line>
+  <line class="ln" x1="480" y1="190" x2="470" y2="350" stroke-width="2.5"></line>
+  <line class="ln" x1="480" y1="190" x2="640" y2="200" stroke-width="2.5"></line>
+  <line class="ln" x1="470" y1="350" x2="690" y2="320" stroke-width="2.5"></line>
+  <line class="ln" x1="690" y1="320" x2="640" y2="200" stroke-width="1"></line>
+  <line class="ln" x1="690" y1="320" x2="830" y2="250" stroke-width="2.5"></line>
+  <line class="ln" x1="640" y1="200" x2="650" y2="70" stroke-width="2.5"></line>
+  <line class="ln" x1="650" y1="70" x2="830" y2="100" stroke-width="2.5"></line>
+  <line class="ln" x1="830" y1="100" x2="830" y2="250" stroke-width="2.5"></line>
+  <text class="l" x="109" y="148">20 Mbps, 8 ms</text>
+  <text class="l" x="238" y="122">20 Mbps, 12 ms</text>
+  <text class="l" x="157" y="278">20 Mbps, 4 ms</text>
+  <text class="l" x="240" y="189">20 Mbps, 11 ms</text>
+  <text class="l" x="331" y="335">20 Mbps, 16 ms</text>
+  <text class="l" x="406" y="175">20 Mbps, 7 ms</text>
+  <text class="l" x="466" y="273">20 Mbps, 8 ms</text>
+  <text class="l" x="561" y="190">20 Mbps, 6 ms</text>
+  <text class="l" x="579" y="330">20 Mbps, 8 ms</text>
+  <text class="l" x="673" y="261">5 Mbps, 5 ms</text>
+  <text class="l" x="756" y="281">20 Mbps, 6 ms</text>
+  <text class="l" x="636" y="138">20 Mbps, 2 ms</text>
+  <text class="l" x="741" y="80">20 Mbps, 9 ms</text>
+  <text class="l" x="839" y="179">20 Mbps, 2 ms</text>
+  <rect class="sw" x="67" y="48" width="46" height="24" rx="4"></rect>
+  <text class="n" x="90" y="64">sea</text>
+  <text class="c" x="90" y="87">Seattle</text>
+  <rect class="sw" x="87" y="218" width="46" height="24" rx="4"></rect>
+  <text class="n" x="110" y="234">snv</text>
+  <text class="c" x="110" y="257">Sunnyvale</text>
+  <rect class="sw" x="167" y="318" width="46" height="24" rx="4"></rect>
+  <text class="n" x="190" y="334">la</text>
+  <text class="c" x="190" y="357">Los Angeles</text>
+  <rect class="sw" x="307" y="158" width="46" height="24" rx="4"></rect>
+  <text class="n" x="330" y="174">den</text>
+  <text class="c" x="330" y="197">Denver</text>
+  <rect class="sw" x="457" y="178" width="46" height="24" rx="4"></rect>
+  <text class="n" x="480" y="194">kc</text>
+  <text class="c" x="480" y="217">Kansas City</text>
+  <rect class="sw" x="447" y="338" width="46" height="24" rx="4"></rect>
+  <text class="n" x="470" y="354">hou</text>
+  <text class="c" x="470" y="377">Houston</text>
+  <rect class="sw" x="627" y="58" width="46" height="24" rx="4"></rect>
+  <text class="n" x="650" y="74">chi</text>
+  <text class="c" x="650" y="97">Chicago</text>
+  <rect class="sw" x="617" y="188" width="46" height="24" rx="4"></rect>
+  <text class="n" x="640" y="204">ind</text>
+  <text class="c" x="640" y="227">Indianapolis</text>
+  <rect class="sw" x="667" y="308" width="46" height="24" rx="4"></rect>
+  <text class="n" x="690" y="324">atl</text>
+  <text class="c" x="690" y="347">Atlanta</text>
+  <rect class="sw" x="807" y="238" width="46" height="24" rx="4"></rect>
+  <text class="n" x="830" y="254">dc</text>
+  <text class="c" x="830" y="277">Washington</text>
+  <rect class="sw" x="807" y="88" width="46" height="24" rx="4"></rect>
+  <text class="n" x="830" y="104">ny</text>
+  <text class="c" x="830" y="127">New York</text>
+</svg>
+</figure>
+<p><strong>B4</strong> is the network between Google's data centers on three continents, as it was described in 2013<sup><a href="#fn1">1</a></sup>.</p>
+<figure class="fig" id="fig-b4">
+<svg viewBox="0 0 1000 500" role="img" aria-label="B4: the switches as boxes with the city under each, and the links between them labelled with rate and delay">
+  <style>
+    .sw { fill: #f3f3f3; stroke: #555; stroke-width: 1.5; }
+    .ln { stroke: #333; fill: none; }
+    .n { font: bold 13px Menlo, Consolas, monospace; fill: #222; text-anchor: middle; }
+    .c { font: 11px Arial, Helvetica, sans-serif; fill: #555; text-anchor: middle; }
+    .l { font: 11px Arial, Helvetica, sans-serif; fill: #555; text-anchor: middle; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  </style>
+  <line class="ln" x1="330" y1="60" x2="490" y2="150" stroke-width="5"></line>
+  <line class="ln" x1="330" y1="60" x2="570" y2="440" stroke-width="2.5"></line>
+  <line class="ln" x1="490" y1="150" x2="430" y2="330" stroke-width="5"></line>
+  <line class="ln" x1="490" y1="150" x2="640" y2="210" stroke-width="5"></line>
+  <line class="ln" x1="490" y1="150" x2="700" y2="340" stroke-width="2.5"></line>
+  <line class="ln" x1="430" y1="330" x2="570" y2="440" stroke-width="5"></line>
+  <line class="ln" x1="570" y1="440" x2="640" y2="210" stroke-width="5"></line>
+  <line class="ln" x1="570" y1="440" x2="700" y2="340" stroke-width="5"></line>
+  <line class="ln" x1="640" y1="210" x2="700" y2="340" stroke-width="5"></line>
+  <line class="ln" x1="330" y1="60" x2="70" y2="400" stroke-width="2.5"></line>
+  <line class="ln" x1="430" y1="330" x2="140" y2="230" stroke-width="1.5"></line>
+  <line class="ln" x1="140" y1="230" x2="70" y2="400" stroke-width="2.5"></line>
+  <line class="ln" x1="640" y1="210" x2="830" y2="300" stroke-width="2.5"></line>
+  <line class="ln" x1="700" y1="340" x2="950" y2="190" stroke-width="1.5"></line>
+  <line class="ln" x1="790" y1="90" x2="950" y2="190" stroke-width="2.5"></line>
+  <line class="ln" x1="790" y1="90" x2="830" y2="300" stroke-width="2.5"></line>
+  <line class="ln" x1="950" y1="190" x2="830" y2="300" stroke-width="2.5"></line>
+  <line class="ln" x1="950" y1="190" x2="980" y2="40" stroke-width="2.5"></line>
+  <line class="ln" x1="830" y1="300" x2="980" y2="40" stroke-width="2.5"></line>
+  <text class="l" x="414" y="101">40 Mbps, 16 ms</text>
+  <text class="l" x="410" y="173">20 Mbps, 25 ms</text>
+  <text class="l" x="451" y="241">40 Mbps, 4 ms</text>
+  <text class="l" x="591" y="185">40 Mbps, 10 ms</text>
+  <text class="l" x="570" y="214">20 Mbps, 12 ms</text>
+  <text class="l" x="506" y="382">40 Mbps, 8 ms</text>
+  <text class="l" x="596" y="326">40 Mbps, 3 ms</text>
+  <text class="l" x="630" y="387">40 Mbps, 3 ms</text>
+  <text class="l" x="678" y="275">40 Mbps, 3 ms</text>
+  <text class="l" x="245" y="161">20 Mbps, 80 ms</text>
+  <text class="l" x="259" y="265">10 Mbps, 92 ms</text>
+  <text class="l" x="97" y="316">20 Mbps, 5 ms</text>
+  <text class="l" x="729" y="246">20 Mbps, 50 ms</text>
+  <text class="l" x="770" y="291">10 Mbps, 52 ms</text>
+  <text class="l" x="859" y="126">20 Mbps, 7 ms</text>
+  <text class="l" x="819" y="197">20 Mbps, 6 ms</text>
+  <text class="l" x="872" y="253">20 Mbps, 3 ms</text>
+  <text class="l" x="956" y="117">20 Mbps, 11 ms</text>
+  <text class="l" x="890" y="183">20 Mbps, 14 ms</text>
+  <rect class="sw" x="47" y="388" width="46" height="24" rx="4"></rect>
+  <text class="n" x="70" y="404">hkg</text>
+  <text class="c" x="70" y="427">Hong Kong</text>
+  <rect class="sw" x="117" y="218" width="46" height="24" rx="4"></rect>
+  <text class="n" x="140" y="234">twn</text>
+  <text class="c" x="140" y="257">Changhua</text>
+  <rect class="sw" x="307" y="48" width="46" height="24" rx="4"></rect>
+  <text class="n" x="330" y="64">ore</text>
+  <text class="c" x="330" y="87">The Dalles, OR</text>
+  <rect class="sw" x="467" y="138" width="46" height="24" rx="4"></rect>
+  <text class="n" x="490" y="154">iow</text>
+  <text class="c" x="490" y="177">Council Bluffs, IA</text>
+  <rect class="sw" x="407" y="318" width="46" height="24" rx="4"></rect>
+  <text class="n" x="430" y="334">okl</text>
+  <text class="c" x="430" y="357">Pryor, OK</text>
+  <rect class="sw" x="547" y="428" width="46" height="24" rx="4"></rect>
+  <text class="n" x="570" y="444">geo</text>
+  <text class="c" x="570" y="467">Douglas Co., GA</text>
+  <rect class="sw" x="617" y="198" width="46" height="24" rx="4"></rect>
+  <text class="n" x="640" y="214">nca</text>
+  <text class="c" x="640" y="237">Lenoir, NC</text>
+  <rect class="sw" x="677" y="328" width="46" height="24" rx="4"></rect>
+  <text class="n" x="700" y="344">sca</text>
+  <text class="c" x="700" y="367">Berkeley Co., SC</text>
+  <rect class="sw" x="767" y="78" width="46" height="24" rx="4"></rect>
+  <text class="n" x="790" y="94">ire</text>
+  <text class="c" x="790" y="117">Dublin</text>
+  <rect class="sw" x="927" y="178" width="46" height="24" rx="4"></rect>
+  <text class="n" x="950" y="194">nld</text>
+  <text class="c" x="950" y="217">Eemshaven</text>
+  <rect class="sw" x="807" y="288" width="46" height="24" rx="4"></rect>
+  <text class="n" x="830" y="304">bel</text>
+  <text class="c" x="830" y="327">St. Ghislain</text>
+  <rect class="sw" x="957" y="28" width="46" height="24" rx="4"></rect>
+  <text class="n" x="980" y="44">fin</text>
+  <text class="c" x="980" y="22">Hamina</text>
+</svg>
+</figure>
+<p>The links between the hosts and their switches are much faster than any link between switches, so they will never be the bottleneck.</p>
+<p>We will evaluate your controller under three kinds of scenarios:</p>
+<ul>
+  <li><strong>Static:</strong> the applications and their traffic stay the same for the whole run. No link or switch fails.</li>
+  <li><strong>Traffic changes:</strong> applications start and stop during the run, and some send much more than others. Paths that were good at the start may not be good later.</li>
+  <li><strong>Failures:</strong> links and switches go down during the run, and may come back.</li>
+</ul>
+<p>In some scenarios, the switches' tables are small: <code>topo.table_size</code> says how many rules a switch can hold, and installing one more stops the run (Section 4). A controller that never takes a rule back fills such a table within seconds.</p>
+<p>We have included twelve scenarios in <code>scenarios/</code> for you to practice on.</p>
+<p>We suggest getting the static scenarios working first, before moving on to the more dynamic scenarios with traffic changes and failures.</p>
+<p>The baseline controller in the starter code, which is <strong>only meant as a starting point</strong>, works in the following way:</p>
+<ul>
+  <li>At the start, for every host, it installs one rule on every switch that matches the packets to that host, along a path with the fewest hops. When there are several such paths, it takes the first one it finds.</li>
+  <li>It ignores the applications, table misses, counts and failures, and never changes a rule.</li>
+</ul>
+<p><strong>Output and logs.</strong> After every run, <code>sim.py</code> prints the score and the three numbers it is made of (Section 7), and for each call, web user and bulk copy, how it did. For debugging, it also prints how many packets the hosts sent and why packets were dropped (a full queue, no rule, a link or switch that was down, a loop, or delivered to the wrong host), how many times each of your controller's methods was called, the busiest links, and how many links carried nothing at all. It also writes these files:</p>
+<ul>
+  <li><code>logs/&lt;scenario&gt;-&lt;folder&gt;.json</code>, where <code>&lt;folder&gt;</code> is the folder the <code>controller.py</code> you ran is in (for example, <code>logs/abilene_static-baseline.json</code> after running the baseline on <code>abilene_static</code>). This file has the same results for each call, web user and bulk copy as the printed output. It also includes the following: for each link and direction, how many bytes it carried in each 100 ms interval of the run, and for each call, user and copy, how many of its bytes each link carried over the whole run (so if its path changed, the links of both paths are there, with the bytes each one carried).</li>
+  <li><code>history.csv</code>, next to <code>sim.py</code>: a record of all your runs. Each line includes when the run happened, which scenario was used, the score (or that the run stopped with an error), and some information about your code. <strong><u>Keep this file and submit it with your solution (Section 10).</u></strong></li>
+</ul>
+
+<h2>7. Scoring</h2>
+<p>The simulator gives each call, each web user and each bulk copy a number between 0 and 1, which represents how well it was served:</p>
+<ul>
+  <li><strong>Video:</strong> for each call, the fraction of its frames that were on time, in whichever direction of the call did worse. That is, a call is only as good as its worse direction.</li>
+  <li><strong>Web:</strong> for each user, the fraction of their page loads that arrived in time. A page that has not arrived 10 seconds after its load started is abandoned, and the user moves on to the next one. A page load still going at the end of the run is not counted, unless it is already late.</li>
+  <li><strong>Bulk:</strong> for each copy, the fraction of its bytes delivered by its deadline.</li>
+</ul>
+<p>For each application type, the simulator calculates the average of the numbers of all the instances of that type in the scenario: <em>V</em> is the average over the calls, <em>W</em> over the web users and <em>B</em> over the bulk copies. The scenario's score is then</p>
+<p style="text-align: center">0.4 <em>V</em> + 0.4 <em>W</em> + 0.2 <em>B</em>.</p>
+<p>Video and web weigh twice as much as bulk: calls and pages have a person waiting at the other end, and a lost frame cannot be recovered, while a backup is background work with a deadline of its own.</p>
+<h2>8. The report</h2>
+<p><strong>Questions.</strong> Your report should answer the following questions. For each question, the answer should include pointers to relevant portions of the code.</p>
+<ol>
+  <li><strong>Choosing paths.</strong> When the traffic does not change and nothing fails, how does your controller choose the path of each flow? What does it look at to make the choice? Did you make any decisions that were specific to Abilene? What about B4?</li>
+  <li><strong>Traffic changes.</strong> How does your controller detect traffic changes? What does it do in response? Did you make any decisions that were specific to Abilene? What about B4?</li>
+  <li><strong>Failures.</strong> How does your controller react when a link fails, and when it comes back up? How about when this happens to a switch? Did you make any decisions that were specific to Abilene? What about B4?</li>
+  <li><strong>A different network.</strong> What could go wrong if you use your controller on a network different from these two?</li>
+  <li><strong>What did not work.</strong> Describe two things you tried that made the score worse, and why those design decisions had that effect.</li>
+  <li><strong>The worst case for your solution.</strong> Describe, in detail, a scenario for each of the two networks in which your solution would do its worst, and why that is the case.</li>
+</ol>
+<p><strong>Format.</strong> Your report should be a PDF of at most 3 letter-size pages, with an 11-point font or larger and margins of at least 1 inch (2.5 cm) on all sides. Number each answer like its question. Note that figures and tables count toward the 3 pages.</p>
+
+<h2>9. Grading</h2>
+<div class="table-wrap">
+<table>
+  <tbody><tr><th>What</th><th>Weight</th></tr>
+  <tr><td>Correctness</td><td>30%</td></tr>
+  <tr><td>Performance</td><td>45%</td></tr>
+  <tr><td>Report</td><td>25%</td></tr>
+  <tr><td>Bonus</td><td>+10%</td></tr>
+</tbody></table>
+</div>
+<p><strong>Scenarios.</strong> We run your controller on two sets of scenarios:</p>
+<ul>
+  <li>The practice scenarios in <code>scenarios/</code>. Note that when grading, we run them under different names and random seeds, so do not hard code these scenarios into your code.</li>
+  <li>Hidden scenarios on the same two networks, but with different traffic, different failures and different timing. A controller that only works for the practice scenarios' traffic will not necessarily do well on them.</li>
+</ul>
+<p><strong>Correctness.</strong> Correctness is tested on the practice scenarios. Specifically, make sure that:</p>
+<ul>
+  <li>Your code gets through every practice scenario without an error.</li>
+  <li>No packet ever goes around in a loop.</li>
+  <li>No packet is ever delivered to the wrong host.</li>
+  <li>On <code>abilene_light</code>, where everything fits on the fewest-hop paths with room to spare, each of the three numbers (video, web and bulk) is at least 0.99. This checks that your controller can provide basic connectivity.</li>
+  <li>Each run finishes within 60 seconds of wall clock time. Normal runs should only take a few seconds, so this limit is there to catch code that hangs or is extremely slow.</li>
+</ul>
+<p><strong>Performance.</strong> We test performance on both the practice and the hidden scenarios in the following way. For each scenario, we calculate (your score − baseline score) / (reference score − baseline score). Matching or scoring below the baseline will not get you any marks, matching or beating our reference solution will get you full marks, and scores in between earn marks in proportion.</p>
+<p>You can find the scores for the baseline and our reference solution on the practice scenarios in the table below. You can also get the baseline's scores yourself by running it (Section 1).</p>
+<div class="table-wrap">
+<table>
+  <tbody><tr><th>Scenario</th><th>Baseline</th><th>Reference solution</th></tr>
+  <tr><td><code>abilene_static</code></td><td>0.376</td><td>0.990</td></tr>
+  <tr><td><code>b4_static</code></td><td>0.384</td><td>0.999</td></tr>
+  <tr><td><code>abilene_backup</code></td><td>0.419</td><td>0.954</td></tr>
+  <tr><td><code>b4_shift</code></td><td>0.421</td><td>0.998</td></tr>
+  <tr><td><code>abilene_cut</code></td><td>0.211</td><td>0.998</td></tr>
+  <tr><td><code>b4_pacific_cut</code></td><td>0.265</td><td>0.967</td></tr>
+  <tr><td><code>b4_site_down</code></td><td>0.382</td><td>0.978</td></tr>
+  <tr><td><code>b4_far_controller</code></td><td>0.610</td><td>0.993</td></tr>
+  <tr><td><code>abilene_trap</code></td><td>0.176</td><td>0.903</td></tr>
+  <tr><td><code>abilene_repair</code></td><td>0.597</td><td>0.950</td></tr>
+  <tr><td><code>abilene_small_tables</code></td><td>0.549</td><td>0.992</td></tr>
+  <tr><td><code>abilene_light</code></td><td>1.000</td><td>1.000</td></tr>
+</tbody></table>
+</div>
+<p><strong>Bonus.</strong> The 10 students with the best performance across all scenarios will get a bonus of 10%.</p>
+
+<h2>10. What to submit</h2>
+<p>Submit the following, with exactly these file names, in a zip file on LEARN:</p>
+<ul>
+  <li><code>controller.py</code>;</li>
+  <li><code>report.pdf</code>;</li>
+  <li><code>history.csv</code>.</li>
+</ul>
+
+<h2>11. Frequently asked questions</h2>
+<p><strong>Can my code print things, for example to debug?</strong> Yes. Your code can print to standard output or standard error. Printing does not affect the simulation or your score.</p>
+<p><strong>Do I need to install a rule on the switch a host is attached to, for packets to that host?</strong> Yes. The last switch on the path needs a rule that sends the packet out of the port to the host. You can find out which port that is from <code>topo.hosts</code>.</p>
+<p><strong>How do I tell which application a packet belongs to?</strong> From its transport ports. One end of every connection uses the application's port from the table in Section 5, and the other end uses a random port. So a packet with port <code>3478</code> as its source or destination port is part of a call, one with source port <code>443</code> is part of a page, and one with destination port <code>873</code> is part of a copy.</p>
+<p><strong>Does the count associated with a rule include packets that were dropped later, for example because the next link's queue was full?</strong> Yes. The count is updated when the packet matches the rule and the rule is used to decide the next hop of the packet, before it is sent out of the port.</p>
+
+<hr>
+<p class="footnote" id="fn1">1 S. Jain et al., “B4: Experience with a Globally-Deployed Software Defined WAN,” ACM SIGCOMM 2013. <a href="#r1">↩</a></p>
+<p class="footnote" id="fn2">2 C.-Y. Hong et al., “Achieving High Utilization with Software-Driven WAN,” ACM SIGCOMM 2013. <a href="#r2">↩</a></p>
+</body>
+</html>
